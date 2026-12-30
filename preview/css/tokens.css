@@ -1,0 +1,20 @@
+/* Flexy Chicken design tokens. Every size, colour and timing on the page comes from here. See DESIGN.md */
+@font-face{font-family:Anton;src:url(../fonts/Anton-Regular.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Figtree;src:url(../fonts/Figtree-VF.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{color-scheme:light;
+/* colour: taken from flexychicken.co.za (30 Dec 2026): logo red, headline red, white, yellow and cream, plain black, then the sauce */
+--red:#BE1C07;--bright:#D82424;--black:#000;--bone:#fff;--flame:#F8B929;--ember:#9C1705;--smoke:#FFF5E5;--mustard:#E2901A;--stone:#4c3d33;--quiet:#51443a;
+/* type: Anton for headlines and prices, Figtree for everything you read */
+--display:clamp(38px,1.95vw + 30px,62px);--title:clamp(32px,1.35vw + 26px,48px);--price:clamp(52px,3vw + 38px,88px);
+--lead:18px;--body:16px;--label:15px;--small:14px;--h1:var(--title);--h2:var(--title);
+/* space: steps of 4 */
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--gut:clamp(20px,5vw,96px);--band:clamp(56px,6.4vw,104px);
+/* shape: cards 14, small things 8, buttons round. Section edges are straight */
+--r1:8px;--r2:14px;--pill:99px;--tap:44px;--barh:48px;
+/* light comes from the upper left, on the photos and on the page */
+--shadow:0 2px 3px rgba(40,14,4,.16),6px 14px 26px rgba(40,14,4,.18);
+/* movement */
+--fast:180ms;--base:360ms;--slow:720ms;--std:cubic-bezier(.4,0,.2,1);--arrive:cubic-bezier(.22,1.12,.36,1);--blend:cubic-bezier(.45,0,.55,1);
+--grain:url(../img/grain.webp)}
+@media(max-width:640px){:root{--barh:46px}}
+@media(min-width:821px){:root{--band:clamp(88px,6.4vw,112px)}}
