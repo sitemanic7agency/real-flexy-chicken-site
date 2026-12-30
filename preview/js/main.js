@@ -164,8 +164,9 @@ await breathe();
 /* ---------- header and round order button ---------- */
 {
   let last = 0, inOrder = false; const bar = $('#bar'), fab = $('#fab');
+  const ev = $('#evfab'), hide = new Set(); if (ev) for (const s of ['#plan', '.later', '#rate', '.last', 'body > footer']) onScreen($(s), (v) => { hide[v ? 'add' : 'delete'](s); f(); }, s === '#plan' ? '-30% 0px' : '0px');
   const next = $('#top').nextElementSibling; // on a phone the order bar stays away from the opening, which has buttons of its own
-  const f = () => { const y = scrollY, end = next.getBoundingClientRect().top, past = end < innerHeight * .4; root.classList.toggle('past', past); // past the opening the notice leaves, and the header moves up to the edge
+  const f = () => { const y = scrollY, end = next.getBoundingClientRect().top, past = end < innerHeight * .4; root.classList.toggle('past', past); ev?.classList.toggle('off', !past || !!hide.size); // past the opening the notice leaves, and the header moves up to the edge
     if (Math.abs(y - last) > 6 || !past) { bar.classList.toggle('up', innerWidth <= 820 && y > last && past); last = y; } fab.classList.toggle('off', inOrder || !count() || (phone() && !past)); if (inOrder) $('#chip').classList.remove('on'); };
   addEventListener('scroll', f, { passive: true }); document.addEventListener('click', () => setTimeout(f, 0)); onScreen($('#order'), (v) => { inOrder = v; f(); }, '-45% 0px');
   f();
@@ -180,8 +181,12 @@ await breathe();
   const again = () => { if (kept && !own) { move.back(kept); board.snap(); } }; addEventListener('load', again); document.fonts?.ready.then(again);
   requestAnimationFrame(() => root.classList.remove('back'));
 }
-// on a phone the crew line starts on the owner
-{ const line = $('.crewline ul'), boss = $('.boss', line), centre = () => { line.scrollLeft = boss.offsetLeft + boss.offsetWidth / 2 - line.clientWidth / 2; }; centre(); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; centre(); } }); }
+// on a phone the crew line starts on the owner. The arrows and one small sway show that there are more people on both sides
+{ const line = $('.crewline ul'), boss = $('.boss', line), go = $$('[data-crew]');
+  const mark = () => { const end = line.scrollWidth - line.clientWidth; go[0].classList.toggle('gone', line.scrollLeft < 12); go[1].classList.toggle('gone', line.scrollLeft > end - 12); };
+  line.addEventListener('scroll', mark, { passive: true }); go.forEach((b) => b.addEventListener('click', () => line.scrollBy({ left: b.dataset.crew * line.clientWidth * .58, behavior: motion ? 'smooth' : 'auto' }))); setTimeout(mark, 300);
+  if (motion) { const o = new IntersectionObserver((e) => { if (!e.at(-1).isIntersecting) return; o.disconnect(); if (line.scrollWidth > line.clientWidth + 40) for (const li of line.children) li.animate([{ translate: '0' }, { translate: '-34px', offset: .3 }, { translate: '26px', offset: .68 }, { translate: '0' }], { duration: 1500, delay: 250, easing: 'ease-in-out' }); }, { threshold: .7 }); o.observe(line); }
+  const centre = () => { line.scrollLeft = boss.offsetLeft + boss.offsetWidth / 2 - line.clientWidth / 2; }; centre(); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; centre(); } }); }
 
 await breathe();
 /* ---------- reviews and the menu both swipe ---------- */
@@ -244,6 +249,7 @@ await breathe();
   const inp = $('#heads'), types = $$('#etype button'), day = $('#edate'), spot = $('#eplace'), wish = $$('#wish input'); let type = types[0].textContent;
   const set = () => { const v = +inp.value; $('#hn').textContent = v; $('#ht').textContent = rand(v * SHOP.eventPerHead); inp.style.setProperty('--v', (v - 20) / 4.8 + '%'); inp.setAttribute('aria-valuetext', `${v} people, ${rand(v * SHOP.eventPerHead)}`); $('#esend').href = wa(`Hi Flexy! I would like to book an event.\nType: ${type}\nPeople: ${v}\nEstimate: ${rand(v * SHOP.eventPerHead)} at R${SHOP.eventPerHead} a head\nDate: ${day.value ? new Date(day.value + 'T12:00').toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'not sure yet'}${spot.value.trim() ? `\nWhere: ${spot.value.trim()}` : ''}${wish.some((w) => w.checked) ? `\nOn the table: ${wish.filter((w) => w.checked).map((w) => w.value).join(', ')}` : ''}\n\nPlease send me a quote.`); };
   types.forEach((b) => b.addEventListener('click', () => { types.forEach((o) => o.setAttribute('aria-pressed', o === b)); type = b.textContent; set(); }));
+  day.addEventListener('input', () => day.classList.toggle('set', !!day.value)); if (day.value) day.classList.add('set');
   day.min = new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10);
   for (const i of [inp, day, spot, ...wish]) i.addEventListener('input', set);
   set();
@@ -298,18 +304,23 @@ await breathe();
   }
 }
 
-/* ---------- nothing arrives late: once the opening is up, everything further down is fetched and unpacked in page order ---------- */
+/* ---------- lazy loading: a photo is fetched when you are about a screen and a half away from it, so it is there when you arrive and never holds up the start ---------- */
 {
-  const idle = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 300 }) : setTimeout(ok, 60)));
-  const ready = async (im) => { im.loading = 'eager'; try { await im.decode(); } catch { /* it still loads by itself */ } };
-  const kept = [], warm = async () => {
-    if (navigator.connection?.saveData) return;
-    const later = $$('main > :not(.susan) img, footer img').filter((im) => im.getClientRects().length), at = later.findIndex((im) => im.closest('.sauce,.delivery'));
-    for (const src of tray.pictures) { const im = new Image(); im.src = src; kept.push(im); }
-    const list = [...later.slice(0, at), ...kept, null, ...later.slice(at)]; // null: the sauce bottle
-    // four at a time: quick on a slow line, light on a slow phone
-    await Promise.all([0, 1, 2, 3].map(async () => { while (list.length) { const im = list.shift(); await idle(); if (im) await ready(im); else await bottleStart?.(); } }));
+  const near = (el, fn, far) => { const o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); fn(); } }, { rootMargin: `${far}% 0px` }); o.observe(el); };
+  const start = () => {
+    for (const s of $$('main > :not(.susan)')) near(s, () => { s.classList.add('near'); for (const im of $$('img', s)) if (!im.closest('.reel,.line-up')) im.loading = 'eager'; }, 150);
+    near($('.line-up'), () => $$('.line-up img').forEach((im) => { im.loading = 'eager'; }), 150);
+    // the menu: the first two plates, then always the next one along
+    const plates = $$('.reel img'), row = $('#reel'), some = () => { const k = Math.round(row.scrollLeft / (row.clientWidth || 1)); plates.forEach((im, i) => { if (Math.abs(i - k) < 2) im.loading = 'eager'; }); };
+    near(row, () => { some(); row.addEventListener('scroll', some, { passive: true }); }, 150);
   };
-  if (document.readyState === 'complete') warm(); else addEventListener('load', warm);
+  if (document.readyState === 'complete') start(); else addEventListener('load', start);
 }
 
+/* ---------- the colour behind Safari's address bar, and past the ends of the page: always the colour of what is next to it ---------- */
+{
+  const parts = $$('main > section, body > footer').map((el) => [el, el.matches('footer') ? '#000' : getComputedStyle(el).getPropertyValue('--edge').trim()]), menu = $('#menu'); let was = '', due = 0;
+  const f = () => { due = 0; const h = innerHeight; let c = '#000'; for (const [el, edge] of parts) { const r = el.getBoundingClientRect(); if (r.top < h - 2 && r.bottom >= h - 2) { c = el === menu ? menu.style.getPropertyValue('--f') || edge : edge; break; } }
+    if (c && c !== was) { was = c; root.style.backgroundColor = document.body.style.backgroundColor = c; } };
+  const ask = () => { due ||= requestAnimationFrame(f); }; for (const e of ['scroll', 'resize']) addEventListener(e, ask, { passive: true }); $('#reel').addEventListener('scroll', ask, { passive: true }); f();
+}

@@ -42,18 +42,19 @@ export function createMove(motion) {
       put(0); return false;
     },
     // near: glide there. far: a soft colour fade, so the page never races past five sections
-    go(el, y = topOf(el)) {
+    go(el, y0) {
+      const y = y0 ?? topOf(el);
       if (busy) return; const away = Math.abs(y - scrollY);
       if (!motion) { scrollTo(0, y); return; }
-      if (away < innerHeight * 1.4) { lenis.scrollTo(y, { duration: .9 + away / innerHeight * .3, easing: ease }); return; }
+      if (away < innerHeight * 1.4 && el.id !== 'rate') { lenis.scrollTo(y, { duration: .9 + away / innerHeight * .3, easing: ease }); return; }
       busy = true; veil.style.background = getComputedStyle(el).getPropertyValue('--veil') || '#BE1C07'; veil.classList.add('on');
       setTimeout(async () => {
-        put(y);
-        // the colour lifts once the pictures behind it are there, or after half a second
+        put(y0 === undefined ? topOf(el) : y);
+        // the colour lifts once the pictures behind it are there, or after a sixth of a second
         const seen = [...el.querySelectorAll('img')].filter((im) => { const r = im.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
-        await Promise.race([Promise.allSettled(seen.map((im) => { im.loading = 'eager'; return im.decode(); })), new Promise((ok) => setTimeout(ok, 500))]);
-        requestAnimationFrame(() => requestAnimationFrame(() => { bar.classList.toggle('up', innerWidth <= 820 && el.id !== 'top'); veil.classList.remove('on'); setTimeout(() => { busy = false; }, 200); }));
-      }, 280);
+        await Promise.race([Promise.allSettled(seen.map((im) => { im.loading = 'eager'; return im.decode(); })), new Promise((ok) => setTimeout(ok, 160))]);
+        requestAnimationFrame(() => requestAnimationFrame(() => { bar.classList.toggle('up', innerWidth <= 820 && el.id !== 'top'); veil.classList.remove('on'); setTimeout(() => { busy = false; }, 120); }));
+      }, 130);
     }
   };
   return api;

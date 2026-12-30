@@ -1,3 +1,4 @@
+import { CAP, GLYPHS } from './glyphs.js';
 // The Lazy Susan in the opening: half of a round wooden board. Scrolling turns it, one dish at a time. The dishes are in DISHES (data.js), their pictures and words are written into the page by build.mjs.
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t) => t * t * (3 - 2 * t);
@@ -8,18 +9,29 @@ const TURN = 180;
 // The board has weight: it eases into a turn, never goes much faster than SPEED, and settles on a whole dish when the scrolling stops.
 const SPEED = 2.7, SOFT = .2; // half turns a second; seconds to ease in and out
 
+// A name along the rim, drawn as one outline. (Safari cuts letters off when text on a curve has a colour gradient.) s: letter size, 514: radius of the line it stands on
+const wide = (w) => [...w].reduce((a, c) => a + GLYPHS[c][0], 0) / 2048;
+function rim(w, s) {
+  const u = s * .86 / CAP; let x = -[...w].reduce((a, c) => a + GLYPHS[c][0], 0) / 2, out = '';
+  for (const ch of w) {
+    const [g, d] = GLYPHS[ch], t = (x + g / 2) * u / 514, c = Math.cos(t), k = Math.sin(t); x += g;
+    out += d.replace(/([MLQC])([^MLQCZ]*)/g, (_, m, n) => { const p = n.trim().split(/\s+/).map(Number); let r = m; for (let i = 0; i < p.length; i += 2) { const a = (p[i] - g / 2) * u, b = p[i + 1] * u + 514; r += `${i ? ' ' : ''}${(500 + a * c + b * k).toFixed(1)} ${(500 + a * k - b * c).toFixed(1)}`; } return r; });
+  }
+  return out;
+}
+
 export function susan({ move, calm }) {
-  const sec = $('.susan'), pin = $('.pin', sec), copy = $('.copy', sec), box = $('.ground', sec), board = $('.wheel.deck', sec), names = $('.wheel.names', sec), say = $('#dish'), bar = $('#bar'), note = $('#note');
+  const sec = $('.susan'), pin = $('.pin', sec), copy = $('.copy', sec), box = $('.ground', sec), board = $('.wheel.deck', sec), names = $('.wheel.names', sec), fold = $('.fold', sec), say = $('#dish'), bar = $('#bar'), note = $('#note');
   const dishes = $$('.dish', board), words = $$('g', names), sh = dishes.map((d) => $('.sh', d)), go = $$('[data-turn]', sec), n = dishes.length;
   function fit() { // every name gets as large as the room around the rim allows, and slides along it to stay on screen
-    const R = box.offsetWidth / 2, u = 500 / R, W = pin.clientWidth, H = pin.clientHeight;
-    const wide = innerWidth > 820 || innerWidth > innerHeight, cx = box.offsetLeft + R, low = box.offsetTop + R - H; // low: how far the middle of the board is below the screen
-    const cap = Math.max(40, Math.min(((H + low - R) - (wide ? bar.offsetHeight + (note?.offsetHeight || 0) + 10 : copy.offsetTop + copy.offsetHeight + 8)) * u - 14, 260) / .86);
-    const wide100 = words.map((g) => { const t = $('text', g); t.style.fontSize = '100px'; return t; }).map((t) => t.getComputedTextLength() / 100); // measured together, so the page is laid out once
-    words.forEach((g, i) => { const t = $('text', g), len = wide100[i]; let s = cap, half, L, Rr;
+    const R = box.offsetWidth / 2, u = 500 / R, W = pin.clientWidth, H = fold.offsetHeight;
+    const side = innerWidth > 820 || innerWidth > innerHeight, cx = box.offsetLeft + R, low = box.offsetTop + R - H; // low: how far the middle of the board is below the screen
+    const cap = Math.max(40, Math.min(((H + low - R) - (side ? bar.offsetHeight + (note?.offsetHeight || 0) + 10 : copy.offsetTop + copy.offsetHeight + 18)) * u - 14, 260) / .86);
+    const lens = words.map((g) => wide(g.dataset.word));
+    words.forEach((g, i) => { const len = lens[i]; let s = cap, half, L, Rr;
       for (;; s -= 2) { const out = (514 + s * .86) / u; half = len * s / 1028; L = Math.min(Math.asin(Math.min(1, (cx - 14) / out)), Math.acos(Math.min(1, (low + 12) / R))); Rr = Math.asin(Math.min(1, (W - cx - 14) / out)); if (s < 32 || half * 2 <= L + Rr) break; }
-      t.style.fontSize = s + 'px';
-      const lean = Math.min(Rr - half, Math.max(half - L, wide ? -.42 : 0)); g.setAttribute('transform', `rotate(${i * TURN + lean * 180 / Math.PI} 500 500)`);
+      g.firstElementChild.setAttribute('d', rim(g.dataset.word, s));
+      const lean = Math.min(Rr - half, Math.max(half - L, side ? -.42 : 0)); g.setAttribute('transform', `rotate(${i * TURN + lean * 180 / Math.PI} 500 500)`);
       const st = $('#dg' + i).children; st[0].setAttribute('offset', 514 / 700); st[1].setAttribute('offset', Math.min(1, (514 + s * .86) / 700)); });
     names.classList.add('fit');
   }
@@ -32,7 +44,7 @@ export function susan({ move, calm }) {
     const k = clamp(Math.round(x), 0, n - 1); if (k === at) return; if (at >= 0) say.textContent = dishes[k].dataset.name; at = k; dishes.forEach((d, i) => d.setAttribute('aria-hidden', i !== k)); go[0].disabled = !k;
   }
   let x = 0, v = 0, raf = 0, last = 0, moved = 0, want = null;
-  const top = () => Math.round(sec.getBoundingClientRect().top + scrollY), len = () => sec.offsetHeight - innerHeight, where = () => clamp((scrollY - top()) / Math.max(1, len()));
+  const top = () => Math.round(sec.getBoundingClientRect().top + scrollY), len = () => sec.offsetHeight - pin.offsetHeight, where = () => clamp((scrollY - top()) / Math.max(1, len()));
   const snap = () => { v = 0; x = Math.round(where() * (n - 1)); draw(x); };
   function step(t) {
     raf = 0; if (sec.getBoundingClientRect().bottom <= 0) { want = null; if (x !== n - 1 || v) snap(); return; } // out of sight: nothing to turn
@@ -54,7 +66,7 @@ export function susan({ move, calm }) {
     const k = clamp((want ?? Math.round(where() * (n - 1))) + +b.dataset.turn, 0, n); if (k === n) { move.go(sec.nextElementSibling); return; }
     want = k; const y = top() + len() * k / (n - 1); if (move.lenis) move.lenis.scrollTo(y, { duration: .9, easing: ease }); else scrollTo(0, y); kick();
   }));
-  fit(); snap(); document.fonts.load('100px Anton').then(fit, () => {});
+  fit(); snap();
   // the other dishes load just after the first screen is up, or at the first touch of the page
   let asked = false; const rest = () => { if (asked) return; asked = true; $$('[data-src],[data-srcset]', board).forEach((m) => { if (m.dataset.src) m.src = m.dataset.src; else m.srcset = m.dataset.srcset; }); };
   for (const e of ['scroll', 'pointerdown', 'wheel', 'keydown', 'pointermove']) addEventListener(e, rest, { once: true, passive: true });
