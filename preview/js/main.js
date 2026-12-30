@@ -152,7 +152,7 @@ $('#send').addEventListener('click', (e) => {
   let first; for (const id of ['cname', 'caddr']) { const i = $('#' + id), bad = !i.value.trim(); i.closest('.f').classList.toggle('bad', bad); i.setAttribute('aria-invalid', bad); if (bad && !first) first = i; }
   if (first) { e.preventDefault(); first.focus(); if (motion) gsap.fromTo('.f.bad input', { x: -6 }, { x: 0, duration: .5, ease: 'elastic.out(1,.3)' }); return; }
   $('#send').href = wa(text()); $('#msg').textContent = text();
-  setTimeout(() => { $('.paper').hidden = true; const s = $('#sent'); s.hidden = false; s.focus({ preventScroll: true }); if ($('#drawer').classList.contains('on')) $('#drawer').scrollTo({ top: 0, behavior: 'smooth' }); else move.go($('.receipt'), Math.max(0, move.topOf($('.receipt')) - 84)); if (motion) gsap.from(s, { clipPath: 'inset(0 0 100% 0)', duration: .8, ease: 'power2.out', clearProps: 'clipPath' }); }, 250);
+  setTimeout(() => { $('.paper').hidden = true; const s = $('#sent'); s.hidden = false; s.focus({ preventScroll: true }); if ($('#drawer').classList.contains('on')) $('#drawer').scrollTo({ top: 0, behavior: 'smooth' }); else move.go($('.receipt'), Math.max(0, move.topOf($('.receipt')) - 108)); if (motion) gsap.from(s, { clipPath: 'inset(0 0 100% 0)', duration: .8, ease: 'power2.out', clearProps: 'clipPath' }); }, 250);
 });
 $('#edit').addEventListener('click', () => { $('#sent').hidden = true; $('.paper').hidden = false; });
 $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#msg').textContent); toast('Message copied'); } catch { const s = getSelection(); s.selectAllChildren($('#msg')); toast('Selected. Now copy it'); } });

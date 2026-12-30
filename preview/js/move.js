@@ -20,6 +20,7 @@ export function createMove(motion) {
   const put = (y) => { if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else scrollTo(0, y); };
 
   // where the reader is: which section, and how far through it
+  const stop = (el) => Math.max(0, topOf(el) - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)); // where a link comes to rest: the navbar stays on larger screens, so the heading has to clear it
   const here = () => { const y = scrollY; let i = 0; blocks.forEach((b, k) => { if (topOf(b) <= y + 2) i = k; }); const r = blocks[i].getBoundingClientRect(); return { i, f: -r.top / r.height }; };
   const back = (p) => { const b = blocks[p.i]; if (b) put(Math.round(topOf(b) + p.f * b.getBoundingClientRect().height)); };
   let at = { i: 0, f: 0 }, timer = 0;
@@ -38,18 +39,18 @@ export function createMove(motion) {
       let p = null; try { p = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* start at the top */ }
       const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
       if (p && Date.now() - p.t < KEEP && (p.i || p.f > .01)) { at = { i: p.i, f: p.f }; back(at); return true; }
-      if (el && el.id !== 'top') { put(topOf(el)); at = here(); return true; }
+      if (el && el.id !== 'top') { put(stop(el)); at = here(); return true; }
       put(0); return false;
     },
     // near: glide there. far: a soft colour fade, so the page never races past five sections
     go(el, y0) {
-      const y = y0 ?? topOf(el);
+      const y = y0 ?? stop(el);
       if (busy) return; const away = Math.abs(y - scrollY);
       if (!motion) { scrollTo(0, y); return; }
       if (away < innerHeight * 1.4 && el.id !== 'rate') { lenis.scrollTo(y, { duration: .9 + away / innerHeight * .3, easing: ease }); return; }
       busy = true; veil.style.background = getComputedStyle(el).getPropertyValue('--veil') || '#BE1C07'; veil.classList.add('on');
       setTimeout(async () => {
-        put(y0 === undefined ? topOf(el) : y);
+        put(y0 === undefined ? stop(el) : y);
         // the colour lifts once the pictures behind it are there, or after a sixth of a second
         const seen = [...el.querySelectorAll('img')].filter((im) => { const r = im.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
         await Promise.race([Promise.allSettled(seen.map((im) => { im.loading = 'eager'; return im.decode(); })), new Promise((ok) => setTimeout(ok, 160))]);

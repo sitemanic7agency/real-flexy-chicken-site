@@ -407,26 +407,39 @@ picture{display:contents}picture>source{display:none}.scene>picture{display:bloc
 /* the board runs on below the fold, so nothing shows under it when the address bar shrinks */
 .susan{--ph:100vh}@supports(height:1lvh){.susan{--ph:100lvh}}
 .susan{height:calc(var(--ph) + 6*72vh)}.susan .pin{height:var(--ph)}.susan .ground{top:calc(100vh + var(--low));top:calc(100svh + var(--low))}
-.line-up{position:relative}.line-up .round{display:none}.evfab{display:none}
+.line-up{position:relative}.line-up .round{display:none}
 .js .order:not(.near){background-image:none}
 @media(max-width:820px){
 .susan{--ph:calc(100vh + 90px)}@supports(height:1lvh){.susan{--ph:calc(100lvh + 90px)}}
-.facts{row-gap:34px}.facts div+div{border-left:0}.facts div:nth-child(3){padding-top:0}
-.two{grid-template-columns:minmax(0,1fr);gap:16px}.f input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;height:48px;text-align:left}.f input::-webkit-date-and-time-value{text-align:left}
+.facts{row-gap:34px}.facts div:nth-child(3){padding-top:0}
+.f input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;height:48px;text-align:left}.f input::-webkit-date-and-time-value{text-align:left}
 @supports(-webkit-touch-callout:none){.f input[type=date]:not(.set)::before{content:'Choose a date';color:#75685b}}
 .slide,.js .slide{padding-top:calc(var(--barh) + 136px)}
 }
-@media(max-width:820px) and (min-height:481px){
-:root{--barh:70px}
-/* the header is a piece of the opening's own background, so the two read as one red field */
-.bar{padding:0 var(--gut);box-shadow:none;background-blend-mode:multiply;background:var(--grain),radial-gradient(90% 120% at 22% 0,#D02A12,var(--red) 46%,#A01604) 0 calc(var(--note)*-1)/100vw calc(100vh + 90px) no-repeat;background-position:0 calc(var(--note)*-1),0 calc(var(--note)*-1)}
+/* the navbar, at every size: room above and below, and a piece of the opening's own background, so the two read as one red field */
+:root{--barh:84px}@media(min-width:821px){:root{--barh:92px}}@media(min-width:821px) and (max-height:760px){:root{--barh:80px}}@media(max-height:480px){:root{--barh:60px}}
+.bar{padding:0 var(--gut);box-shadow:none;background-blend-mode:multiply;background:var(--grain),radial-gradient(90% 120% at 22% 0,#D02A12,var(--red) 46%,#A01604) 0 calc(var(--note)*-1)/100vw 100vh no-repeat;background-position:0 calc(var(--note)*-1),0 calc(var(--note)*-1)}
+@media(max-width:820px){.bar{background-size:auto,100vw calc(100vh + 90px)}}
 .past .bar{background:var(--grain),var(--red);background-blend-mode:normal;box-shadow:0 6px 18px rgba(43,8,0,.24)}
-.logo img{height:43px}.bar .btn{min-height:41px;padding:0 18px;font-size:16.5px;transition:opacity var(--base) var(--blend),scale var(--base) var(--std),visibility 0s}
+.logo img{height:44px}.bar .btn{min-height:42px;padding:0 20px;font-size:16.5px;transition:opacity var(--base) var(--blend),scale var(--base) var(--std),visibility 0s}
+@media(max-width:820px){.logo img{height:43px}.bar .btn{padding:0 18px}}@media(max-height:480px){.logo img{height:38px}.bar .btn{min-height:38px}}
 /* past the opening the header button turns into the round one */
 .noted.past .bar .btn{opacity:0;scale:.6;visibility:hidden;transition-delay:0s,0s,var(--base)}
 .evfab{position:fixed;z-index:45;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--flame);color:var(--black);box-shadow:0 0 0 2px rgba(0,0,0,.12),0 8px 20px rgba(0,0,0,.34);transition:opacity var(--base) var(--blend),scale var(--base) var(--arrive),visibility 0s}.evfab .ic{width:27px;height:27px}.evfab:active{scale:.94}
+@media(min-width:821px){.evfab{right:28px;bottom:28px;width:66px;height:66px}.evfab .ic{width:30px;height:30px}}
+@media(hover:hover){.evfab:hover{scale:1.06}}
 .evfab.off{opacity:0;scale:.5;visibility:hidden;transition-delay:0s,0s,var(--base)}
-.noted .susan .first{display:none}.noted .susan .copy{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;top:calc(var(--top) + 6px)}.noted .susan h1{grid-column:1/-1}.noted .susan .lead{margin:6px 0 0;text-wrap:balance}.noted .susan .row{align-self:center}
+.noted .susan .first{display:none}
+/* the last dish tab must be able to clear the round button */
+.dots{padding-right:84px}@media(min-width:821px){.noted .dots{right:calc(var(--gut) + 64px);padding-right:2px}}
+/* links stop a little higher, so headings clear the navbar where it stays on screen */
+#plan{scroll-margin-top:0}@media(min-width:821px){#plan{scroll-margin-top:24px}.events,.trust,.order,.crewline,.slap,.faq{scroll-margin-top:40px}.crewline{scroll-margin-top:64px}}
+/* larger screens: the board starts a little lower, to leave the dish names clear of the taller navbar; the plate gets the height back */
+@media(min-width:821px) and (min-height:481px),(orientation:landscape) and (min-height:521px){.susan .pin{--v:min(calc(72.5svh - 42px),var(--r))}.js .slide,.slide{height:min(100svh - 40px,884px)}}
+.facts div+div{border-left:0}
+.two{grid-template-columns:minmax(0,1fr);gap:16px}
+@media(max-width:820px) and (min-height:481px){
+.noted .susan .copy{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;top:calc(var(--top) + 6px)}.noted .susan h1{grid-column:1/-1}.noted .susan .lead{margin:6px 0 0;text-wrap:balance}.noted .susan .row{align-self:center}
 }
 @media(max-width:759px){
 .line-up::before,.line-up::after{content:'';position:absolute;z-index:14;top:0;bottom:0;width:16vw;pointer-events:none;-webkit-mask:linear-gradient(transparent 18%,#000 48%);mask:linear-gradient(transparent 18%,#000 48%)}.line-up::before{left:0;background:linear-gradient(90deg,rgba(90,12,2,.72),rgba(90,12,2,0))}.line-up::after{right:0;background:linear-gradient(-90deg,rgba(90,12,2,.72),rgba(90,12,2,0))}
